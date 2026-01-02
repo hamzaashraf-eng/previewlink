@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Review Portal | Flipdish Menu Staging</title>
+    <style>
+        :root { 
+            --fd-blue: #0074D9; --fd-dark: #064885; --fd-bg: #f8fafc; --fd-text: #1e293b; 
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--fd-bg); margin: 0; display: flex; flex-direction: column; height: 100vh; color: var(--fd-text); overflow: hidden; }
+        
+        header { background: var(--fd-blue); padding: 15px 40px; border-bottom: 3px solid var(--fd-dark); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; color: white; }
+        
+        .main-container { display: flex; flex: 1; overflow: hidden; width: 100%; }
+        
+        /* Sidebar */
+        nav.category-sidebar { width: 260px; background: #fff; padding: 20px; border-right: 1px solid #e2e8f0; overflow-y: auto; flex-shrink: 0; }
+        nav.category-sidebar a { display: block; padding: 10px 15px; color: var(--fd-text); text-decoration: none; border-radius: 6px; margin-bottom: 4px; font-size: 13px; font-weight: 500; }
+        nav.category-sidebar a:hover { background: #eff6ff; color: var(--fd-blue); }
+
+        /* Menu Feed */
+        .menu-feed { flex: 1; padding: 30px 40px; overflow-y: auto; scroll-behavior: smooth; }
+        .category-header { font-size: 24px; font-weight: 800; border-bottom: 4px solid var(--fd-blue); display: inline-block; margin-bottom: 25px; color: var(--fd-dark); text-transform: uppercase; }
+        
+        .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 20px; }
+        .item-card { position: relative; background: #fff; border-radius: 12px; padding: 20px; display: flex; cursor: pointer; border: 1px solid #e2e8f0; transition: 0.2s; }
+        .item-card:hover { border-color: var(--fd-blue); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .item-card.highlight { background: #fff9c4 !important; border: 2px solid #fbc02d !important; transform: scale(1.01); z-index: 10; }
+        
+        /* Requirement 3: VAT Positioning (Moved Left) */
+        .vat-badge { position: absolute; top: 15px; right: 160px; background: #475569; color: white; font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: bold; z-index: 5; }
+        
+        .item-info { flex: 1; padding-right: 15px; }
+        
+        /* Requirement 2: Full Dispatch Names & Larger Size */
+        .item-price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+        .price-tag { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; color: var(--fd-dark); font-weight: 800; font-size: 14px; display: flex; justify-content: space-between; }
+        .price-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Requirement 1: Image Overlay */
+        .image-container { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+        .item-image { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; background: #f8fafc; border: 1px solid #e2e8f0; }
+        .img-ops { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 5px; padding: 10px; opacity: 0; transition: 0.2s; border-radius: 10px; justify-content: center; }
+        .image-container:hover .img-ops { opacity: 1; }
+        .img-ops button { font-size: 10px; font-weight: bold; padding: 6px; border: none; border-radius: 4px; cursor: pointer; text-transform: uppercase; }
+
+        /* Modifiers */
+        .mod-group { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--fd-blue); }
+        .nested-mod { margin: 8px 0 0 15px; border-left: 2px dashed #cbd5e1; padding-left: 12px; }
+        .selection-rule { font-size: 10px; background: var(--fd-dark); color: white; padding: 2px 5px; border-radius: 3px; margin-left: 8px; }
+
+        /* Requirement 4: Feedback Log */
+        .log-panel { background: #fff; border-top: 4px solid var(--fd-dark); padding: 15px 40px; height: 200px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 10px; background: #f1f5f9; font-size: 12px; position: sticky; top: 0; }
+        td { padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; }
+        .clickable-log { cursor: pointer; color: var(--fd-blue); font-weight: 600; text-decoration: underline; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); }
+        .modal-content { background: white; width: 600px; max-height: 85vh; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .modal-footer { padding: 20px; border-top: 1px solid #eee; background: #f8fafc; }
+        textarea { width: 100%; height: 80px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; resize: none; box-sizing: border-box; font-family: inherit; }
+    </style>
+</head>
+<body>
+
+<div class="modal-overlay" id="setupOverlay" style="display: flex;">
+    <div style="background:white; padding:40px; border-radius:15px; width:350px; text-align:center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+        <h2 style="color:var(--fd-blue); margin-bottom:20px;">Menu Staging Portal</h2>
+        <input type="text" id="setupRestaurant" placeholder="Restaurant Name" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #ddd; border-radius:8px;">
+        <input type="text" id="setupReviewer" placeholder="Your Name" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #ddd; border-radius:8px;">
+        <button onclick="startPortal()" style="width:100%; background:var(--fd-blue); color:white; border:none; padding:15px; border-radius:8px; font-weight:bold; cursor:pointer;">ENTER PREVIEW</button>
+    </div>
+</div>
+
+<header>
+    <div id="portalTitle" style="font-weight: 800; font-size: 18px; letter-spacing: 1px;">STAGING PORTAL</div>
+    <label style="background:white; color:var(--fd-blue); padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:12px;">
+        UPLOAD JSON <input type="file" id="jsonInput" hidden accept=".json">
+    </label>
+</header>
+
+<div class="main-container">
+    <nav class="category-sidebar" id="sidebarLinks"></nav>
+    <div class="menu-feed" id="menuFeed">
+        <div style="text-align:center; margin-top:100px; color:#94a3b8;">
+            <h3>Awaiting Data</h3>
+            <p>Please upload your Epic Burger JSON file to generate the preview.</p>
+        </div>
+    </div>
+</div>
+
+<div class="log-panel">
+    <h3 style="margin:0 0 10px 0; font-size: 14px; color: var(--fd-dark);">Feedback Log (Click to locate item)</h3>
+    <table>
+        <thead><tr><th>Item Name</th><th>Reviewer</th><th>Instruction</th><th>Time</th></tr></thead>
+        <tbody id="logBody"></tbody>
+    </table>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-content">
+        <div style="padding:20px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+            <h2 id="modalItemName" style="margin:0; font-size:18px;"></h2>
+            <span onclick="closeModal()" style="cursor:pointer; font-size:24px; color:#94a3b8;">&times;</span>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+            <div id="prevNote" style="margin-bottom:10px;"></div>
+            <label style="display:block; font-size:10px; font-weight:800; color:#64748b; margin-bottom:5px; text-transform:uppercase;">Add Change Request</label>
+            <textarea id="feedbackInput" placeholder="E.g. Change price to €10.50, update description..."></textarea>
+            <button onclick="saveFeedback()" style="width:100%; background:var(--fd-blue); color:white; border:none; padding:12px; border-radius:8px; margin-top:10px; font-weight:bold; cursor:pointer;">SAVE REQUEST</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let modifiersMap = new Map();
+    let menuData = null;
+    let feedbackLog = [];
+    let currentActiveItem = null;
+    let session = { restaurant: "", user: "" };
+
+    function startPortal() {
+        const r = document.getElementById('setupRestaurant').value;
+        const u = document.getElementById('setupReviewer').value;
+        if(!r || !u) return alert("Please enter Restaurant and Your Name.");
+        session = { restaurant: r, user: u };
+        document.getElementById('setupOverlay').style.display = 'none';
+        document.getElementById('portalTitle').innerText = r.toUpperCase() + " | STAGING";
+    }
+
+    document.getElementById('jsonInput').addEventListener('change', function(e) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            menuData = JSON.parse(event.target.result);
+            modifiersMap.clear();
+            // Requirement 1 & JSON structure: Map all top-level modifiers
+            menuData.modifiers.forEach(m => modifiersMap.set(m.id, m));
+            renderMenu();
+        };
+        reader.readAsText(e.target.files[0]);
+    });
+
+    function renderMenu() {
+        const sidebar = document.getElementById('sidebarLinks');
+        const feed = document.getElementById('menuFeed');
+        sidebar.innerHTML = ''; feed.innerHTML = '';
+
+        menuData.categories.forEach((cat, idx) => {
+            const catId = `cat-${idx}`;
+            sidebar.innerHTML += `<a href="#${catId}">${cat.caption}</a>`;
+            
+            const section = document.createElement('div');
+            section.id = catId;
+            section.className = 'category-section';
+            section.innerHTML = `<h2 class="category-header">${cat.caption}</h2>`;
+            
+            const grid = document.createElement('div');
+            grid.className = 'item-grid';
+
+            cat.items.forEach(item => {
+                const domId = `item-${Math.random().toString(36).substr(2, 9)}`;
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.id = domId;
+                
+                const tax = item.pricingProfiles[0]?.collectionTax || 0;
+                const pp = item.pricingProfiles[0] || {};
+
+                card.innerHTML = `
+                    <div class="vat-badge">TAX ${tax}%</div>
+                    <div class="item-info" onclick='openItem(${JSON.stringify(item).replace(/'/g, "&apos;")}, "${domId}")'>
+                        <strong style="font-size:16px;">${item.caption}</strong>
+                        <p style="font-size:12px; color:#64748b; margin:8px 0; line-height:1.4;">${item.notes || 'No description.'}</p>
+                        <div class="item-price-row">
+                            <div class="price-tag"><span class="price-label">Delivery</span>€${(pp.deliveryPrice || 0).toFixed(2)}</div>
+                            <div class="price-tag"><span class="price-label">Takeaway</span>€${(pp.takeawayPrice || 0).toFixed(2)}</div>
+                            <div class="price-tag"><span class="price-label">Collection</span>€${(pp.collectionPrice || 0).toFixed(2)}</div>
+                            <div class="price-tag"><span class="price-label">Dine In</span>€${(pp.dineInPrice || 0).toFixed(2)}</div>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        ${item.imageUrl ? `<img src="${item.imageUrl}" class="item-image">` : `<div class="item-image" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8;text-align:center">NO IMAGE</div>`}
+                        <div class="img-ops">
+                            <button style="background:var(--fd-blue); color:white;">Update</button>
+                            <button style="background:#ef4444; color:white;">Remove</button>
+                        </div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+            section.appendChild(grid);
+            feed.appendChild(section);
+        });
+    }
+
+    // Fixed Recursive Modifier Generator
+    function getModifierHtml(modifierId, isNested = false) {
+        const modGroup = modifiersMap.get(modifierId);
+        if (!modGroup) return '';
+
+        let html = `<div class="${isNested ? 'nested-mod' : 'mod-group'}">
+            <div style="display:flex; align-items:center; margin-bottom:8px;">
+                <span style="font-weight:800; font-size:13px; color:var(--fd-dark)">${modGroup.caption}</span>
+                <span class="selection-rule">Min ${modGroup.min} / Max ${modGroup.max}</span>
+            </div>`;
+
+        modGroup.items.forEach(option => {
+            const price = option.pricingProfiles[0]?.takeawayPrice || 0;
+            html += `<div style="font-size:12px; padding:5px 0; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between;">
+                <span>${option.caption}</span>
+                <span style="font-weight:700; color:var(--fd-blue);">${price > 0 ? '+€'+price.toFixed(2) : 'FREE'}</span>
+            </div>`;
+            
+            // Handle Nested Conditional Modifiers (e.g. Wrap -> Side -> Seasoning)
+            if (option.modifierMembers && option.modifierMembers.length > 0) {
+                option.modifierMembers.forEach(nested => {
+                    html += getModifierHtml(nested.modifierId, true);
+                });
+            }
+        });
+
+        html += `</div>`;
+        return html;
+    }
+
+    function openItem(item, domId) {
+        currentActiveItem = { ...item, domId };
+        document.getElementById('modalItemName').innerText = item.caption;
+        document.getElementById('feedbackInput').value = '';
+        
+        // Show existing feedback
+        const existing = feedbackLog.filter(l => l.name === item.caption);
+        document.getElementById('prevNote').innerHTML = existing.length 
+            ? `<div style="background:#fff9c4; padding:10px; border-radius:6px; font-size:12px; border-left:4px solid #fbc02d;"><strong>Last Note:</strong> ${existing[existing.length-1].text}</div>` 
+            : '';
+
+        const body = document.getElementById('modalBody');
+        body.innerHTML = '';
+
+        // Requirement: Show Modifiers
+        if (item.modifierMembers && item.modifierMembers.length > 0) {
+            item.modifierMembers.forEach(m => {
+                body.innerHTML += getModifierHtml(m.modifierId);
+            });
+        } else {
+            body.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:13px;">No modifiers configured for this item.</p>';
+        }
+
+        document.getElementById('modalOverlay').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+
+    function saveFeedback() {
+        const val = document.getElementById('feedbackInput').value;
+        if(!val) return alert("Please enter your comments.");
+        
+        feedbackLog.push({
+            domId: currentActiveItem.domId,
+            name: currentActiveItem.caption,
+            user: session.user,
+            text: val,
+            time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+        });
+        
+        updateLogTable();
+        closeModal();
+    }
+
+    function updateLogTable() {
+        const body = document.getElementById('logBody');
+        body.innerHTML = feedbackLog.map(l => `
+            <tr>
+                <td class="clickable-log" onclick="jumpTo('${l.domId}')"><strong>${l.name}</strong></td>
+                <td>${l.user}</td>
+                <td class="clickable-log" onclick="jumpTo('${l.domId}')">${l.text}</td>
+                <td style="color:#94a3b8; font-size:11px;">${l.time}</td>
+            </tr>
+        `).reverse().join('');
+    }
+
+    function jumpTo(id) {
+        const el = document.getElementById(id);
+        if(el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('highlight');
+            setTimeout(() => el.classList.remove('highlight'), 2500);
+        }
+    }
+</script>
+</body>
+</html>
